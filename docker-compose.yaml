@@ -1,0 +1,40 @@
+services:
+  adguard:
+    image: adguard/adguardhome:latest
+    container_name: "adguard"
+    restart: unless-stopped
+
+    networks:
+      - proxy
+
+    ports:
+      - "127.0.0.1:53:53/tcp"
+      - "127.0.0.1:53:53/udp"
+
+    volumes:
+      - "~/adguard/work:/opt/adguardhome/work"
+      - "~/adguard/conf:/opt/adguardhome/conf"
+
+    environment:
+      - "TZ=${TZ}"
+
+    labels:
+      # DOH
+      - "traefik.enable=true"
+      - "traefik.http.routers.adguard.entrypoints=websecure"
+      - "traefik.http.routers.adguard.rule=Host(`adguard.local.domain.tld`)"
+      - "traefik.http.routers.adguard.tls=true"
+      - "traefik.http.routers.adguard.service=adguard"
+      - "traefik.http.routers.adguard.tls.certresolver=letsencrypt"
+      - "traefik.http.services.adguard.loadbalancer.server.port=8887"
+      # DOT
+      - "traefik.tcp.routers.adguard-dot.entrypoints=dot"
+      - "traefik.tcp.routers.adguard-dot.rule=HostSNI(`adguard.local.domain.tld`)"
+      - "traefik.tcp.routers.adguard-dot.tls=true"
+      - "traefik.tcp.routers.adguard-dot.tls.certresolver=le"
+      - "traefik.tcp.routers.adguard-dot.service=adguard-dot"
+      - "traefik.tcp.services.adguard-dot.loadbalancer.server.port=53"
+
+networks:
+  proxy:
+    external: true
